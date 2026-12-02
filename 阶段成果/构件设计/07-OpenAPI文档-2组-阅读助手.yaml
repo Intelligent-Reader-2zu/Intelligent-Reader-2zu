@@ -1,0 +1,560 @@
+openapi: 3.1.0
+info:
+  title: 智能笔记助手云端协作与同步 API
+  version: 0.1.0-draft
+  description: >-
+    课程设计草案。只覆盖云端账号实体同步和协作/授权状态。
+    禁止上传文件本体、文件路径、解析全文与本地检索索引。
+servers:
+  - url: https://api.example.invalid/v1
+    description: 占位地址，实际云服务商和部署地址未选定
+security:
+  - bearerAuth: []
+paths:
+  /sync/push:
+    post:
+      operationId: pushSyncEvents
+      summary: 幂等提交允许同步的账号实体变更
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SyncPushRequest'
+      responses:
+        '200':
+          description: 每个事件的接受/冲突结果
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SyncPushResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /sync/pull:
+    post:
+      operationId: pullSyncEvents
+      summary: 按游标拉取当前账号的实体更新
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                cursor: { type: [string, 'null'] }
+                limit: { type: integer, minimum: 1, maximum: 500, default: 100 }
+      responses:
+        '200':
+          description: 账号范围内的更新和后续游标
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SyncPullResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /documents/identity-candidates:
+    post:
+      operationId: findDocumentIdentityCandidates
+      summary: 以账号范围 HMAC token 查询文档身份候选
+      description: 原始 SHA-256、路径和文件内容不得进入请求；候选绑定必须由用户显式确认。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [candidateToken]
+              properties:
+                candidateToken: { type: string, maxLength: 256 }
+                versionToken: { type: string, maxLength: 256 }
+      responses:
+        '200':
+          description: 候选身份；不表示已自动绑定
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [candidates]
+                properties:
+                  candidates:
+                    type: array
+                    items:
+                      type: object
+                      required: [syncDocumentId, versionToken]
+                      properties:
+                        syncDocumentId: { type: string, format: uuid }
+                        versionToken: { type: string }
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /accounts/me/discovery:
+    patch:
+      operationId: updateDiscoveryPreference
+      summary: 更新账号是否允许被搜索
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [searchable]
+              properties:
+                searchable: { type: boolean }
+      responses:
+        '200':
+          description: 设置已保存
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /accounts/search:
+    get:
+      operationId: searchAccounts
+      summary: 搜索允许被发现的账号
+      parameters:
+        - in: query
+          name: q
+          required: true
+          schema: { type: string, minLength: 2, maxLength: 100 }
+      responses:
+        '200':
+          description: 最少公开资料，不含笔记或文档信息
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        accountId: { type: string, format: uuid }
+                        displayName: { type: string }
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /friend-requests:
+    post:
+      operationId: createFriendRequest
+      summary: 发起好友申请
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [recipientAccountId]
+              properties:
+                recipientAccountId: { type: string, format: uuid }
+      responses:
+        '201':
+          description: 申请已创建；不产生笔记访问权限
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /friend-requests/{requestId}:
+    patch:
+      operationId: decideFriendRequest
+      summary: 接受、拒绝或取消好友申请
+      parameters:
+        - in: path
+          name: requestId
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [decision]
+              properties:
+                decision: { type: string, enum: [accept, reject, cancel] }
+      responses:
+        '200':
+          description: 关系状态已更新
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /shares:
+    post:
+      operationId: createShareLink
+      summary: 创建范围明确的笔记分享链接
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [noteIds, expiresAt, ownerConfirmation]
+              properties:
+                noteIds:
+                  type: array
+                  minItems: 1
+                  uniqueItems: true
+                  items: { type: string, format: uuid }
+                expiresAt: { type: string, format: date-time }
+                ownerConfirmation: { type: boolean, const: true }
+      responses:
+        '201':
+          description: 创建已由服务端确认；明文 token 仅在创建响应返回一次
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [shareId, token, expiresAt]
+                properties:
+                  shareId: { type: string, format: uuid }
+                  token: { type: string }
+                  expiresAt: { type: string, format: date-time }
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+  /shares/{shareId}/renew:
+    post:
+      operationId: renewShareLink
+      summary: 在线续期分享链接
+      parameters:
+        - in: path
+          name: shareId
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [expiresAt, ownerConfirmation]
+              properties:
+                expiresAt: { type: string, format: date-time }
+                ownerConfirmation: { type: boolean, const: true }
+      responses:
+        '200':
+          description: 服务端确认的新到期时间
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /shares/{shareId}/revoke:
+    post:
+      operationId: revokeShareLink
+      summary: 在线撤销分享链接
+      parameters:
+        - in: path
+          name: shareId
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '204':
+          description: 服务端确认撤销；离线客户端不得预先显示为已撤销
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /public/shares/{token}:
+    get:
+      operationId: readSharedNotes
+      summary: 免登录读取链接明确授权且仍有效的笔记
+      security: []
+      parameters:
+        - in: path
+          name: token
+          required: true
+          schema: { type: string, minLength: 32 }
+      responses:
+        '200':
+          description: 仅当前仍有效的授权范围
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  notes:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        noteId: { type: string, format: uuid }
+                        title: { type: string }
+                        body: { type: string }
+                        anchor: { type: object }
+                  scopeChanged: { type: boolean }
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /workspaces:
+    post:
+      operationId: createWorkspace
+      summary: 创建共享工作区
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [title]
+              properties:
+                title: { type: string, minLength: 1, maxLength: 160 }
+      responses:
+        '201':
+          description: 创建者成为 owner
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /workspaces/{workspaceId}:
+    get:
+      operationId: getWorkspace
+      summary: 读取当前账号有权访问的工作区
+      parameters:
+        - in: path
+          name: workspaceId
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: 工作区结构化信息；不包含个人笔记或文档正文
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /workspaces/{workspaceId}/members:
+    get:
+      operationId: listWorkspaceMembers
+      summary: 列出当前账号有权查看的工作区成员
+      parameters:
+        - in: path
+          name: workspaceId
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: 成员及只读/可写权限
+    post:
+      operationId: addWorkspaceMember
+      summary: 邀请或添加工作区成员
+      parameters:
+        - in: path
+          name: workspaceId
+          required: true
+          schema: { type: string, format: uuid }
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [accountId, accessLevel]
+              properties:
+                accountId: { type: string, format: uuid }
+                accessLevel: { type: string, enum: [read_only, write] }
+      responses:
+        '201':
+          description: 成员加入；操作者角色由服务端校验
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /workspaces/{workspaceId}/items:
+    get:
+      operationId: listWorkspaceItems
+      summary: 按成员权限列出工作区结构化条目
+      parameters:
+        - in: path
+          name: workspaceId
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: 条目元数据；不返回原文、解析全文或索引
+    post:
+      operationId: createWorkspaceItem
+      summary: 创建工作区结构化条目
+      parameters:
+        - in: path
+          name: workspaceId
+          required: true
+          schema: { type: string, format: uuid }
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [itemType, resourceRef, metadata]
+              properties:
+                itemType: { type: string, maxLength: 80 }
+                resourceRef: { type: string, maxLength: 256 }
+                metadata: { type: object }
+      responses:
+        '201':
+          description: 条目已创建，字段需通过白名单校验
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /workspaces/{workspaceId}/items/{itemId}:
+    patch:
+      operationId: updateWorkspaceItem
+      summary: 更新工作区条目元数据
+      parameters:
+        - in: path
+          name: workspaceId
+          required: true
+          schema: { type: string, format: uuid }
+        - in: path
+          name: itemId
+          required: true
+          schema: { type: string, format: uuid }
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                metadata: { type: object }
+      responses:
+        '200':
+          description: 更新成功
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /workspaces/{workspaceId}/members/{memberId}:
+    patch:
+      operationId: updateWorkspaceMember
+      summary: 更新普通成员访问等级
+      parameters:
+        - in: path
+          name: workspaceId
+          required: true
+          schema: { type: string, format: uuid }
+        - in: path
+          name: memberId
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [accessLevel]
+              properties:
+                accessLevel: { type: string, enum: [read_only, write] }
+      responses:
+        '200':
+          description: 权限更新成功
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+  parameters:
+    IdempotencyKey:
+      in: header
+      name: Idempotency-Key
+      required: true
+      schema: { type: string, minLength: 16, maxLength: 128 }
+  schemas:
+    SyncPushRequest:
+      type: object
+      required: [events]
+      properties:
+        events:
+          type: array
+          maxItems: 100
+          items:
+            oneOf:
+              - $ref: '#/components/schemas/ProgressEvent'
+              - $ref: '#/components/schemas/NoteEvent'
+              - $ref: '#/components/schemas/DeletionEvent'
+      additionalProperties: false
+    ProgressEvent:
+      type: object
+      required: [eventId, type, syncDocumentId, location, updatedAt]
+      properties:
+        eventId: { type: string, format: uuid }
+        type: { const: progress.upsert }
+        syncDocumentId: { type: string, format: uuid }
+        location: { type: object }
+        progress: { type: number, minimum: 0, maximum: 1 }
+        updatedAt: { type: string, format: date-time }
+      additionalProperties: false
+    NoteEvent:
+      type: object
+      required: [eventId, type, noteId, body, revision, updatedAt]
+      properties:
+        eventId: { type: string, format: uuid }
+        type: { const: note.upsert }
+        noteId: { type: string, format: uuid }
+        syncDocumentId: { type: [string, 'null'], format: uuid }
+        title: { type: string, maxLength: 300 }
+        body: { type: string, maxLength: 100000 }
+        anchor: { type: object }
+        revision: { type: integer, minimum: 1 }
+        updatedAt: { type: string, format: date-time }
+      additionalProperties: false
+    DeletionEvent:
+      type: object
+      required: [eventId, type, entityType, entityId, deletedAt]
+      properties:
+        eventId: { type: string, format: uuid }
+        type: { const: deletion.mark }
+        entityType: { type: string, enum: [document, note, annotation] }
+        entityId: { type: string, format: uuid }
+        deletedAt: { type: string, format: date-time }
+      additionalProperties: false
+    SyncPushResponse:
+      type: object
+      properties:
+        results:
+          type: array
+          items:
+            type: object
+            properties:
+              eventId: { type: string, format: uuid }
+              status: { type: string, enum: [accepted, duplicate, conflict, rejected] }
+              currentRevision: { type: integer }
+              code: { type: string }
+    SyncPullResponse:
+      type: object
+      required: [events, nextCursor]
+      properties:
+        events: { type: array, items: { type: object } }
+        nextCursor: { type: [string, 'null'] }
+    Error:
+      type: object
+      required: [code, message, requestId]
+      properties:
+        code: { type: string }
+        message: { type: string }
+        requestId: { type: string }
+        details: { type: object }
+  responses:
+    BadRequest:
+      description: 请求格式无效
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Unauthorized:
+      description: 未认证
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Forbidden:
+      description: 无权执行
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    NotFound:
+      description: 资源不存在或不可见
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Conflict:
+      description: revision 或状态冲突
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Unprocessable:
+      description: 业务约束或证据校验失败
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }

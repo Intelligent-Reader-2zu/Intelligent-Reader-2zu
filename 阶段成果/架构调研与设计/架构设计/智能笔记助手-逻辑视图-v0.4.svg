@@ -1,0 +1,258 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2400" height="1900" viewBox="0 0 2400 1900" role="img" aria-labelledby="title desc">
+  <title id="title">智能笔记助手 UML 逻辑组件图 v0.4</title>
+  <desc id="desc">以真实同心圆表示平台无关内核、平台适配层和 UI 展现层，以八个径向业务模块扇区表示各模块跨环协作。</desc>
+  <defs>
+    <style>
+      text { font-family: "Microsoft YaHei", "Noto Sans CJK SC", Arial, sans-serif; fill: #18324b; }
+      .title { font-size: 34px; font-weight: 700; }
+      .subtitle { font-size: 20px; fill: #476176; }
+      .panel-title { font-size: 21px; font-weight: 700; }
+      .panel-text { font-size: 17px; }
+      .ring-label { font-size: 17px; font-weight: 700; }
+      .component-box { fill: #ffffff; stroke: #315c7c; stroke-width: 2; }
+      .component-name { font-size: 15px; font-weight: 700; text-anchor: middle; }
+      .component-detail { font-size: 13px; text-anchor: middle; fill: #38566d; }
+      .module-id { font-size: 15px; font-weight: 700; fill: #ffffff; }
+      .divider { stroke: #7793a8; stroke-width: 2; stroke-dasharray: 7 7; }
+    </style>
+    <g id="component-icon" fill="#ffffff" stroke="#315c7c" stroke-width="1.6">
+      <rect x="0" y="5" width="27" height="15" rx="1"/>
+      <path d="M5 5V1H32V16H27"/>
+    </g>
+  </defs>
+
+  <rect width="2400" height="1900" fill="#ffffff"/>
+  <text x="900" y="48" class="title" text-anchor="middle">智能笔记助手 · 逻辑视图 v0.4</text>
+  <text x="900" y="82" class="subtitle" text-anchor="middle">UML 组件图：真实同心环边界 + 八个径向业务模块</text>
+  <text x="900" y="112" class="subtitle" text-anchor="middle">每个 M 模块从内核职责，经平台适配，延伸至桌面 / 手机 UI</text>
+
+  <!-- Three concentric boundaries: kernel, adapters, then UI presentation. -->
+  <circle cx="900" cy="990" r="840" fill="#f1eef9"/>
+  <circle cx="900" cy="990" r="600" fill="#fff3df"/>
+  <circle cx="900" cy="990" r="360" fill="#e8f3fa"/>
+  <circle cx="900" cy="990" r="140" fill="#d5e9f6" stroke="#315c7c" stroke-width="2.5"/>
+  <circle cx="900" cy="990" r="360" fill="none" stroke="#315c7c" stroke-width="3"/>
+  <circle cx="900" cy="990" r="600" fill="none" stroke="#8c6c37" stroke-width="3"/>
+  <circle cx="900" cy="990" r="840" fill="none" stroke="#65568c" stroke-width="3"/>
+
+  <!-- Radial business-module boundaries, shared by all three rings. -->
+  <g class="divider">
+    <line x1="900" y1="850" x2="900" y2="150"/>
+    <line x1="999" y1="891" x2="1494" y2="396"/>
+    <line x1="1040" y1="990" x2="1740" y2="990"/>
+    <line x1="999" y1="1089" x2="1494" y2="1584"/>
+    <line x1="900" y1="1130" x2="900" y2="1830"/>
+    <line x1="801" y1="1089" x2="306" y2="1584"/>
+    <line x1="760" y1="990" x2="60" y2="990"/>
+    <line x1="801" y1="891" x2="306" y2="396"/>
+  </g>
+
+  <text x="900" y="966" class="panel-title" text-anchor="middle">平台无关内核</text>
+  <text x="900" y="993" class="panel-text" text-anchor="middle">领域规则 · 用例 API · 抽象端口</text>
+  <text x="900" y="1018" class="panel-text" text-anchor="middle">不直接依赖 OS、驱动或 provider</text>
+
+  <!-- Inner-ring kernel components: compact cards avoid collisions in narrow sectors. -->
+  <g aria-label="M1 kernel component">
+    <rect class="component-box" x="824" y="684" width="152" height="72" rx="8"/>
+    <use href="#component-icon" x="943" y="688"/>
+    <text x="900" y="713" class="component-name">M1 账号与登录</text>
+    <text x="900" y="736" class="component-detail">身份规则 / AuthUseCase</text>
+  </g>
+  <g aria-label="M2 kernel component">
+    <rect class="component-box" x="1015" y="763" width="152" height="72" rx="8"/>
+    <use href="#component-icon" x="1134" y="767"/>
+    <text x="1091" y="792" class="component-name">M2 用户交互</text>
+    <text x="1091" y="815" class="component-detail">命令路由 / 状态协调</text>
+  </g>
+  <g aria-label="M3 kernel component">
+    <rect class="component-box" x="1094" y="954" width="152" height="72" rx="8"/>
+    <use href="#component-icon" x="1213" y="958"/>
+    <text x="1170" y="983" class="component-name">M3 离线笔记</text>
+    <text x="1170" y="1006" class="component-detail">规则 / NoteUseCase</text>
+  </g>
+  <g aria-label="M4 kernel component">
+    <rect class="component-box" x="1015" y="1145" width="152" height="72" rx="8"/>
+    <use href="#component-icon" x="1134" y="1149"/>
+    <text x="1091" y="1174" class="component-name">M4 导入与索引</text>
+    <text x="1091" y="1197" class="component-detail">本机任务 / 版本状态</text>
+  </g>
+  <g aria-label="M5 kernel component">
+    <rect class="component-box" x="824" y="1224" width="152" height="72" rx="8"/>
+    <use href="#component-icon" x="943" y="1228"/>
+    <text x="900" y="1253" class="component-name">M5 检索与证据</text>
+    <text x="900" y="1276" class="component-detail">授权过滤 / 来源定位</text>
+  </g>
+  <g aria-label="M6 kernel component">
+    <rect class="component-box" x="633" y="1145" width="152" height="72" rx="8"/>
+    <use href="#component-icon" x="752" y="1149"/>
+    <text x="709" y="1174" class="component-name">M6 AI 调用</text>
+    <text x="709" y="1197" class="component-detail">策略 / 白名单 / 确认</text>
+  </g>
+  <g aria-label="M7 kernel component">
+    <rect class="component-box" x="554" y="954" width="152" height="72" rx="8"/>
+    <use href="#component-icon" x="673" y="958"/>
+    <text x="630" y="983" class="component-name">M7 实体同步</text>
+    <text x="630" y="1006" class="component-detail">进度合并 / 笔记冲突</text>
+  </g>
+  <g aria-label="M8 kernel component">
+    <rect class="component-box" x="633" y="763" width="152" height="72" rx="8"/>
+    <use href="#component-icon" x="752" y="767"/>
+    <text x="709" y="792" class="component-name">M8 工作区授权</text>
+    <text x="709" y="815" class="component-detail">角色规则 / 资源边界</text>
+  </g>
+
+  <!-- Middle-ring platform adapters: radius 480. -->
+  <g aria-label="M1 platform adapter">
+    <rect class="component-box" x="794" y="467" width="212" height="86" rx="8"/>
+    <use href="#component-icon" x="969" y="471"/>
+    <text x="900" y="502" class="component-name">M1 账号 / 会话适配</text>
+    <text x="900" y="527" class="component-detail">安全凭据 · 身份 API</text>
+  </g>
+  <g aria-label="M2 platform adapter">
+    <rect class="component-box" x="1133" y="608" width="212" height="86" rx="8"/>
+    <use href="#component-icon" x="1308" y="612"/>
+    <text x="1239" y="643" class="component-name">M2 平台能力适配</text>
+    <text x="1239" y="668" class="component-detail">窗口 · 托盘 · 主题 · 触感</text>
+  </g>
+  <g aria-label="M3 platform adapter">
+    <rect class="component-box" x="1274" y="947" width="212" height="86" rx="8"/>
+    <use href="#component-icon" x="1449" y="951"/>
+    <text x="1380" y="982" class="component-name">M3 笔记存储适配</text>
+    <text x="1380" y="1007" class="component-detail">SQLite 本地实体读写</text>
+  </g>
+  <g aria-label="M4 platform adapter">
+    <rect class="component-box" x="1133" y="1286" width="212" height="86" rx="8"/>
+    <use href="#component-icon" x="1308" y="1290"/>
+    <text x="1239" y="1321" class="component-name">M4 文档处理适配</text>
+    <text x="1239" y="1346" class="component-detail">文件 · 解析器 · 任务 · FTS5</text>
+  </g>
+  <g aria-label="M5 platform adapter">
+    <rect class="component-box" x="794" y="1427" width="212" height="86" rx="8"/>
+    <use href="#component-icon" x="969" y="1431"/>
+    <text x="900" y="1462" class="component-name">M5 检索证据适配</text>
+    <text x="900" y="1487" class="component-detail">本地索引 · 定位元数据</text>
+  </g>
+  <g aria-label="M6 platform adapter">
+    <rect class="component-box" x="455" y="1286" width="212" height="86" rx="8"/>
+    <use href="#component-icon" x="630" y="1290"/>
+    <text x="561" y="1321" class="component-name">M6 AI 策略 / Provider</text>
+    <text x="561" y="1346" class="component-detail">通过门控后调用外部模型</text>
+  </g>
+  <g aria-label="M7 platform adapter">
+    <rect class="component-box" x="314" y="947" width="212" height="86" rx="8"/>
+    <use href="#component-icon" x="489" y="951"/>
+    <text x="420" y="982" class="component-name">M7 同步 API 适配</text>
+    <text x="420" y="1007" class="component-detail">HTTPS · 限定实体字段</text>
+  </g>
+  <g aria-label="M8 platform adapter">
+    <rect class="component-box" x="455" y="608" width="212" height="86" rx="8"/>
+    <use href="#component-icon" x="630" y="612"/>
+    <text x="561" y="643" class="component-name">M8 工作区 API 适配</text>
+    <text x="561" y="668" class="component-detail">成员 · 角色 · 权限校验</text>
+  </g>
+
+  <!-- Outer-ring UI components: radius 720. -->
+  <g aria-label="M1 UI component">
+    <rect class="component-box" x="790" y="227" width="220" height="86" rx="8"/>
+    <use href="#component-icon" x="973" y="231"/>
+    <text x="900" y="262" class="component-name">M1 注册与登录界面</text>
+    <text x="900" y="287" class="component-detail">桌面 / 手机形态适配</text>
+  </g>
+  <g aria-label="M2 UI component">
+    <rect class="component-box" x="1299" y="438" width="220" height="86" rx="8"/>
+    <use href="#component-icon" x="1482" y="442"/>
+    <text x="1409" y="473" class="component-name">M2 交互 Shell 与导航</text>
+    <text x="1409" y="498" class="component-detail">快捷键 / 手势等交互</text>
+  </g>
+  <g aria-label="M3 UI component">
+    <rect class="component-box" x="1510" y="947" width="220" height="86" rx="8"/>
+    <use href="#component-icon" x="1693" y="951"/>
+    <text x="1620" y="982" class="component-name">M3 阅读与笔记编辑</text>
+    <text x="1620" y="1007" class="component-detail">离线可用</text>
+  </g>
+  <g aria-label="M4 UI component">
+    <rect class="component-box" x="1299" y="1456" width="220" height="86" rx="8"/>
+    <use href="#component-icon" x="1482" y="1460"/>
+    <text x="1409" y="1491" class="component-name">M4 导入与任务状态</text>
+    <text x="1409" y="1516" class="component-detail">进度、失败与重试提示</text>
+  </g>
+  <g aria-label="M5 UI component">
+    <rect class="component-box" x="790" y="1667" width="220" height="86" rx="8"/>
+    <use href="#component-icon" x="973" y="1671"/>
+    <text x="900" y="1702" class="component-name">M5 检索结果与证据</text>
+    <text x="900" y="1727" class="component-detail">来源与定位可追溯</text>
+  </g>
+  <g aria-label="M6 UI component">
+    <rect class="component-box" x="281" y="1456" width="220" height="86" rx="8"/>
+    <use href="#component-icon" x="464" y="1460"/>
+    <text x="391" y="1491" class="component-name">M6 AI 助手面板（可选）</text>
+    <text x="391" y="1516" class="component-detail">外发状态与本次确认</text>
+  </g>
+  <g aria-label="M7 UI component">
+    <rect class="component-box" x="70" y="947" width="220" height="86" rx="8"/>
+    <use href="#component-icon" x="253" y="951"/>
+    <text x="180" y="982" class="component-name">M7 同步状态与冲突</text>
+    <text x="180" y="1007" class="component-detail">待同步 / 冲突处理</text>
+  </g>
+  <g aria-label="M8 UI component">
+    <rect class="component-box" x="281" y="438" width="220" height="86" rx="8"/>
+    <use href="#component-icon" x="464" y="442"/>
+    <text x="391" y="473" class="component-name">M8 工作区与成员权限</text>
+    <text x="391" y="498" class="component-detail">只读 / 可写等授权状态</text>
+  </g>
+
+  <!-- Legend and external boundaries. -->
+  <g>
+    <rect x="1790" y="190" width="550" height="1520" rx="18" fill="#f8fafc" stroke="#9aaebe" stroke-width="2"/>
+    <text x="1825" y="235" class="panel-title">环与分块怎么读</text>
+
+    <circle cx="1838" cy="278" r="10" fill="#d5e9f6" stroke="#315c7c"/>
+    <text x="1860" y="284" class="ring-label">内环：平台无关业务内核</text>
+    <text x="1860" y="311" class="panel-text">领域规则、用例及抽象端口</text>
+
+    <circle cx="1838" cy="350" r="10" fill="#fff3df" stroke="#8c6c37"/>
+    <text x="1860" y="356" class="ring-label">中环：平台适配层</text>
+    <text x="1860" y="383" class="panel-text">OS、SQLite、文件、云 API、AI</text>
+
+    <circle cx="1838" cy="422" r="10" fill="#f1eef9" stroke="#65568c"/>
+    <text x="1860" y="428" class="ring-label">外环：UI 展现层</text>
+    <text x="1860" y="455" class="panel-text">桌面与手机布局、交互形态</text>
+
+    <text x="1825" y="505" class="panel-title">径向业务模块</text>
+    <text x="1825" y="537" class="panel-text">同一编号在三个环中纵向对应；</text>
+    <text x="1825" y="563" class="panel-text">不是三套分离的上下层业务。</text>
+    <text x="1825" y="595" class="panel-text">UI 调用内核用例；适配器实现</text>
+    <text x="1825" y="621" class="panel-text">内核定义的端口 / 契约。</text>
+
+    <text x="1825" y="675" class="panel-title">M1–M8 模块</text>
+    <text x="1825" y="707" class="panel-text">M1 账号与登录</text>
+    <text x="1825" y="733" class="panel-text">M2 用户交互与平台能力</text>
+    <text x="1825" y="759" class="panel-text">M3 离线笔记</text>
+    <text x="1825" y="785" class="panel-text">M4 导入与索引</text>
+    <text x="1825" y="811" class="panel-text">M5 检索与证据</text>
+    <text x="1825" y="837" class="panel-text">M6 AI 调用</text>
+    <text x="1825" y="863" class="panel-text">M7 个人实体同步</text>
+    <text x="1825" y="889" class="panel-text">M8 共享工作区授权</text>
+
+    <text x="1825" y="945" class="panel-title">适配器连接的外部边界</text>
+    <text x="1825" y="977" class="panel-text">设备本地：SQLite / FTS5</text>
+    <text x="1825" y="1003" class="panel-text">设备本地：原文与解析产物</text>
+    <text x="1825" y="1029" class="panel-text">云端：账号 / 同步 / 授权 API，</text>
+    <text x="1825" y="1055" class="panel-text">仅结构化实体存储</text>
+    <text x="1825" y="1081" class="panel-text">外部 AI provider：独立可选</text>
+
+    <text x="1825" y="1137" class="panel-title">关键数据与离线边界</text>
+    <text x="1825" y="1169" class="panel-text">原文、解析全文和本地索引留在设备；</text>
+    <text x="1825" y="1195" class="panel-text">同步进度、笔记、删除标记及必要</text>
+    <text x="1825" y="1221" class="panel-text">关联元数据，不同步路径或文件本体。</text>
+    <text x="1825" y="1261" class="panel-text">AI 与账号同步是独立数据路径；</text>
+    <text x="1825" y="1287" class="panel-text">AI 需证据白名单和逐次用户确认。</text>
+    <text x="1825" y="1327" class="panel-text">离线阅读、导入、检索和笔记不依赖 AI。</text>
+
+    <text x="1825" y="1383" class="panel-title">平台覆盖</text>
+    <text x="1825" y="1415" class="panel-text">桌面：Windows / macOS / Linux</text>
+    <text x="1825" y="1441" class="panel-text">手机：Android / iOS</text>
+    <text x="1825" y="1481" class="panel-text">逻辑模块是组件边界，不代表独立</text>
+    <text x="1825" y="1507" class="panel-text">部署单元或已完成五端兼容验证。</text>
+  </g>
+</svg>

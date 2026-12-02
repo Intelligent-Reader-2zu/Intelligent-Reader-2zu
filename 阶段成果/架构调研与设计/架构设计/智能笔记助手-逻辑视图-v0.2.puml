@@ -1,0 +1,97 @@
+@startuml
+title 智能笔记助手 · 逻辑视图 v0.2（双端离线优先）
+
+left to right direction
+skinparam shadowing false
+skinparam defaultFontName Microsoft YaHei
+skinparam componentStyle rectangle
+skinparam packageStyle rectangle
+skinparam linetype ortho
+skinparam ArrowColor #1F4E78
+skinparam PackageBorderColor #1F4E78
+skinparam PackageBackgroundColor #F7FAFC
+skinparam ComponentBorderColor #1F4E78
+skinparam ComponentBackgroundColor #EAF3F8
+
+actor "用户" as User
+
+package "PC App（独立客户端）" as PC {
+  component "本地业务核心\n导入/解析/索引\n检索/证据/笔记/好友/分享/工作区" as PCCore
+  component "本地任务编排\n状态持久化 · 恢复后可查" as PCTasks
+  component "账号实体同步适配器\n离线变更 · 删除标记" as PCSync
+  component "AI 外发门控与模型适配器\n策略 · 证据白名单 · 本次确认" as PCAI
+  database "PC 本地结构化数据\n笔记 · 进度 · 任务状态" as PCData
+  folder "PC 本地文档数据\n原文 · 解析产物 · 检索索引" as PCFiles
+
+  PCCore <--> PCTasks
+  PCTasks <--> PCFiles
+  PCCore <--> PCData
+  PCCore <--> PCFiles
+  PCSync <--> PCData
+  PCCore --> PCAI
+}
+
+package "手机 App（独立客户端）" as Mobile {
+  component "本地业务核心\n导入/解析/索引\n检索/证据/笔记/好友/分享/工作区" as MobileCore
+  component "本地任务编排\n状态持久化 · 挂起/恢复处理" as MobileTasks
+  component "账号实体同步适配器\n离线变更 · 删除标记" as MobileSync
+  component "AI 外发门控与模型适配器\n策略 · 证据白名单 · 本次确认" as MobileAI
+  database "手机本地结构化数据\n笔记 · 进度 · 任务状态" as MobileData
+  folder "手机本地文档数据\n原文 · 解析产物 · 检索索引" as MobileFiles
+
+  MobileCore <--> MobileTasks
+  MobileTasks <--> MobileFiles
+  MobileCore <--> MobileData
+  MobileCore <--> MobileFiles
+  MobileSync <--> MobileData
+  MobileCore --> MobileAI
+}
+
+cloud "云端账号与实体同步服务\n账号身份 · 同步 API" as SyncService
+component "好友发现与分享授权 API\n申请/确认 · 创建/撤销/链接解析" as SocialService
+database "云端结构化实体存储\n进度 · 笔记 · 删除标记 · 最少关联元数据" as EntityStore
+database "云端关系与分享授权状态\n账号可发现设置 · 好友关系 · 最少授权记录" as AccessStore
+component "共享工作区权限 API\n成员/角色校验 · 权限调整" as WorkspaceService
+database "共享工作区协作状态\n成员/角色/权限 · 目录/结构化条目" as WorkspaceStore
+cloud "外部 AI 服务\n可选" as AIService
+
+User --> PCCore
+User --> MobileCore
+PCSync <--> SyncService
+MobileSync <--> SyncService
+SyncService <--> EntityStore
+PCCore <--> SocialService
+MobileCore <--> SocialService
+SocialService <--> AccessStore
+SocialService --> EntityStore
+PCCore <--> WorkspaceService
+MobileCore <--> WorkspaceService
+WorkspaceService <--> WorkspaceStore
+PCAI --> AIService
+MobileAI --> AIService
+
+note bottom of Mobile
+PC App 与手机 App 是两个独立客户端，
+约定的功能范围一致；各自使用本地数据。
+PC 兼容 Windows/macOS，手机兼容 Android/iOS；
+课程开发与验证优先 Windows/Android。
+end note
+
+legend right
+  每端可独立完成核心阅读、导入、检索和笔记操作
+  原文文件、文件路径、解析产物和索引不进入云端同步路径
+  同步不透明文档 ID、版本指纹、最少锚点/同步字段及逻辑删除标记
+  好友关系不授予笔记读取权；授权 API 仅开放明确转发的笔记范围
+  所有者可指定管理员并调整普通成员权限；管理员仅调整普通成员权限
+  工作区只读/可写作用于工作区资源，不开放成员个人笔记
+  工作区云端状态只含权限与结构化协作数据，不含原文/解析全文/索引
+  管理员资源管理权、WRITE 操作集及离线权限缓存语义仍待细化
+  分享链接接收者无需登录，按持有链接即授权；分享状态不作为用户实体跨端同步
+  删除标记使各端隐藏账号实体，不自动物理删除本机原文文件
+  云端同步实体与 AI 外发是两条独立数据路径
+  AI 调用须通过本端策略、证据白名单和本次用户确认
+  课程级技术基线见 ADR-002：Flutter、SQLite/FTS5、REST/JSON over HTTPS、PostgreSQL
+  逻辑模块不意味着独立进程；云供应商、组件版本和生产配置未选
+endlegend
+
+@enduml

@@ -1,0 +1,85 @@
+@startuml
+title 智能笔记助手 · 部署视图 v0.3（五端离线优先）
+
+left to right direction
+skinparam shadowing false
+skinparam defaultFontName Microsoft YaHei
+skinparam componentStyle rectangle
+skinparam linetype ortho
+skinparam ArrowColor #1F4E78
+skinparam NodeBorderColor #1F4E78
+skinparam NodeBackgroundColor #F7FAFC
+skinparam ComponentBorderColor #1F4E78
+skinparam ComponentBackgroundColor #EAF3F8
+
+actor "用户" as User
+
+node "桌面设备\nWindows / macOS / Linux" as Desktop {
+  artifact "Flutter 桌面 App\n同心圆 + 径向业务模块" as DesktopApp
+  component "平台/联网服务适配器\nREST/JSON over HTTPS" as DesktopRemoteAdapter
+  component "AI 策略门控 + Provider 适配器\n逐次确认、证据白名单" as DesktopAIAdapter
+  database "设备本地 SQLite\n结构化实体/任务状态/FTS5" as DesktopDB
+  folder "设备本地文件\n原文/解析产物/检索索引" as DesktopFiles
+  DesktopApp <--> DesktopDB
+  DesktopApp <--> DesktopFiles
+  DesktopApp --> DesktopRemoteAdapter
+  DesktopApp --> DesktopAIAdapter
+}
+
+node "手机设备\nAndroid / iOS" as Phone {
+  artifact "Flutter 手机 App\n同心圆 + 径向业务模块" as PhoneApp
+  component "平台/联网服务适配器\nREST/JSON over HTTPS" as PhoneRemoteAdapter
+  component "AI 策略门控 + Provider 适配器\n逐次确认、证据白名单" as PhoneAIAdapter
+  database "设备本地 SQLite\n结构化实体/任务状态/FTS5" as PhoneDB
+  folder "设备本地文件\n原文/解析产物/检索索引" as PhoneFiles
+  PhoneApp <--> PhoneDB
+  PhoneApp <--> PhoneFiles
+  PhoneApp --> PhoneRemoteAdapter
+  PhoneApp --> PhoneAIAdapter
+}
+
+node "云端账号与协作服务\n模块化单体逻辑单元；云供应商未选" as CloudService {
+  component "账号身份与同步 API" as SyncAPI
+  component "好友发现与分享授权 API" as SocialAPI
+  component "共享工作区权限 API" as WorkspaceAPI
+  database "云端结构化状态\nPostgreSQL\n账号实体/授权/工作区" as CloudDB
+  SyncAPI --> CloudDB
+  SocialAPI --> CloudDB
+  WorkspaceAPI --> CloudDB
+}
+
+cloud "外部 AI 服务\n独立可选依赖" as AIService
+
+User --> DesktopApp
+User --> PhoneApp
+DesktopRemoteAdapter <--> SyncAPI
+PhoneRemoteAdapter <--> SyncAPI
+DesktopRemoteAdapter <--> SocialAPI
+PhoneRemoteAdapter <--> SocialAPI
+DesktopRemoteAdapter <--> WorkspaceAPI
+PhoneRemoteAdapter <--> WorkspaceAPI
+DesktopAIAdapter --> AIService
+PhoneAIAdapter --> AIService
+
+note bottom of Desktop
+桌面 UI 按宽屏、鼠标和键盘交互适配；
+Linux 系统主题/窗口等能力经平台适配模块接入。
+end note
+
+note bottom of Phone
+手机 UI 按竖屏、手势和导航形态适配；
+本地任务状态持久化，进程终止后显示中断并允许重试。
+end note
+
+legend right
+  桌面端支持 Windows/macOS/Linux；手机端支持 Android/iOS
+  开发与验证优先 Windows/Android，再验证 macOS/Linux/iOS
+  各设备离线运行阅读、导入、检索、笔记等核心能力
+  互联网恢复后同步进度、笔记、删除标记和必要关联元数据
+  本地原文、路径、解析全文和索引不进入云端
+  云端模块化单体是服务端逻辑组织，不表示整个系统为单体部署
+  AI 外发独立于账号同步；调用须经过客户端策略门控、证据白名单和本次用户确认
+  云端服务商、区域、生产 SLA 和具体组件版本未选
+endlegend
+
+@enduml

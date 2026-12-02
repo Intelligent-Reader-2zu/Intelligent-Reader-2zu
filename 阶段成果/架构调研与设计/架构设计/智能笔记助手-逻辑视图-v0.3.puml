@@ -1,0 +1,101 @@
+@startuml
+title 智能笔记助手 · 逻辑视图 v0.3\nUML 组件图：同心环边界与径向业务模块
+
+left to right direction
+skinparam shadowing false
+skinparam defaultFontName Microsoft YaHei
+skinparam packageStyle rectangle
+skinparam linetype ortho
+skinparam nodesep 35
+skinparam ranksep 45
+skinparam ArrowColor #1F4E78
+skinparam PackageBorderColor #1F4E78
+skinparam PackageBackgroundColor #F7FAFC
+skinparam ComponentBorderColor #1F4E78
+skinparam ComponentBackgroundColor #EAF3F8
+skinparam InterfaceBorderColor #6B8EAA
+skinparam InterfaceBackgroundColor #FFFFFF
+
+package "外环：UI 展现层\n桌面与手机交互形态可不同" as UIRing {
+  component "桌面 UI Shell\nWindows / macOS / Linux\n宽屏、多窗口、鼠标与快捷键" as DesktopUI
+  component "手机 UI Shell\nAndroid / iOS\n竖屏、手势与底部导航" as MobileUI
+  component "桌面业务界面\nM1–M6 功能页面" as DesktopFeatures
+  component "手机业务界面\nM1–M6 功能页面" as MobileFeatures
+
+  package "中环：平台适配层\n系统、存储与外部服务适配器" as AdapterRing {
+    component "[M1, M6] 账号与云服务适配器\n安全凭据、REST/JSON over HTTPS" as AccountSyncAdapter
+    component "[M2] 平台能力适配器\n窗口、托盘、快捷键、主题、触感、生命周期" as PlatformAdapter
+    component "[M3] 笔记存储适配器\nSQLite 本地实体读写" as NoteAdapter
+    component "[M4] 文档与检索适配器\n本地文件、解析器、SQLite FTS5" as SearchAdapter
+    component "[M5] AI Provider 适配器\n可替换、可禁用" as AIAdapter
+
+    package "内环：平台无关业务内核\n领域规则、用例与抽象端口" as KernelRing {
+      component "Application UseCase API\nM1–M6 用例入口" as UseCaseAPI
+      component "[M1] 注册登录与会话\n身份规则 / AuthUseCase" as AuthCore
+      component "[M2] 用户交互\n命令路由 / 状态协调" as InteractionCore
+      component "[M3] 离线笔记\n笔记规则 / NoteUseCase" as NoteCore
+      component "[M4] 导入、索引与检索证据\nImport/Search/Evidence UseCases" as SearchCore
+      component "[M5] AI 调用\n策略、证据白名单、用户确认" as AICore
+      component "[M6] 实体同步与共享工作区\n同步规则 / 角色授权用例" as SyncWorkspaceCore
+
+      interface "AuthPort" as AuthPort
+      interface "PlatformCapabilitiesPort" as PlatformPort
+      interface "NoteRepositoryPort" as NotePort
+      interface "LocalDataPort" as LocalDataPort
+      interface "AIProviderPort" as AIProviderPort
+      interface "SyncAndWorkspacePort" as SyncPort
+    }
+  }
+}
+
+component "云端账号、同步与授权 API\n模块化单体 · PostgreSQL" <<external service>> as CloudService
+component "外部 AI 服务\n独立可选依赖" <<external service>> as AIService
+component "设备本地 SQLite / FTS5" <<local storage>> as LocalDB
+component "设备本地文件系统\n原文与解析产物" <<local storage>> as LocalFiles
+
+DesktopUI --> DesktopFeatures : hosts
+MobileUI --> MobileFeatures : hosts
+DesktopFeatures --> UseCaseAPI : invokes
+MobileFeatures --> UseCaseAPI : invokes
+UseCaseAPI --> AuthCore
+UseCaseAPI --> InteractionCore
+UseCaseAPI --> NoteCore
+UseCaseAPI --> SearchCore
+UseCaseAPI --> AICore
+UseCaseAPI --> SyncWorkspaceCore
+
+AuthCore --> AuthPort
+InteractionCore --> PlatformPort
+NoteCore --> NotePort
+SearchCore --> LocalDataPort
+AICore --> AIProviderPort
+SyncWorkspaceCore --> SyncPort
+
+AccountSyncAdapter ..|> AuthPort : implements
+PlatformAdapter ..|> PlatformPort : implements
+NoteAdapter ..|> NotePort : implements
+SearchAdapter ..|> LocalDataPort : implements
+AIAdapter ..|> AIProviderPort : implements
+AccountSyncAdapter ..|> SyncPort : implements
+
+AccountSyncAdapter --> CloudService : HTTPS
+AIAdapter --> AIService : gated model request
+NoteAdapter --> LocalDB : local SQL
+SearchAdapter --> LocalDB : FTS5
+SearchAdapter --> LocalFiles : local read/write
+
+note bottom of KernelRing
+内核只依赖本层定义的端口，不直接依赖操作系统 API、SQLite 驱动、
+文件 API、云端服务或具体 AI Provider。M1–M6 是跨环协作的径向业务模块。
+end note
+
+legend right
+  UML component package 从外向内嵌套表示 UI 环 → 平台适配环 → 内核环
+  M1–M6 标识业务分块；UI 调用内核用例，适配器实现内核端口
+  环是依赖边界的概念表达，package 边框不表示数学圆形或独立部署单元
+  桌面端：Windows/macOS/Linux；手机端：Android/iOS
+  本地原文、解析产物和索引不进入云端同步
+  AI 外发由内核策略、证据白名单和用户确认门控，独立于实体同步
+  离线阅读、笔记、导入与检索不依赖外部 AI 服务
+endlegend
+@enduml
