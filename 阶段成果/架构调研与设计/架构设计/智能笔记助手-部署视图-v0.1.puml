@@ -1,0 +1,48 @@
+@startuml
+title 智能笔记助手 · 部署视图 v0.2（课程级个人电脑单机剖面）
+
+left to right direction
+skinparam shadowing false
+skinparam defaultFontName Microsoft YaHei
+skinparam componentStyle rectangle
+skinparam packageStyle rectangle
+skinparam linetype ortho
+skinparam ArrowColor #1F4E78
+skinparam NodeBorderColor #1F4E78
+skinparam NodeBackgroundColor #F7FAFC
+skinparam ComponentBorderColor #1F4E78
+skinparam ComponentBackgroundColor #EAF3F8
+
+actor "用户" as User
+node "个人电脑\n课程演示设备" as Host {
+  artifact "Web 浏览器\n本地访问" as Client
+
+  node "智能笔记助手单体应用\n一个本地进程" as AppNode {
+    artifact "Web/API 与模块化业务逻辑\n导入 · 权限 · 检索/证据\n笔记 · 引用 · 导出" as App
+    component "应用内后台任务执行器\n解析/索引 · 状态可追踪\n中断后由用户显式重试" as TaskRunner
+  }
+
+  database "SQLite\n用户/权限/版本/任务/笔记\nFTS5/BM25 候选全文索引" as LocalDB
+  folder "本地文件系统\n原文及解析产物" as LocalFiles
+}
+
+cloud "外部模型服务\n可选；只接收本次获准证据" as CloudModel
+
+User --> Client
+Client --> App : localhost
+App --> TaskRunner : 提交/查询任务
+TaskRunner --> LocalDB : 任务状态
+App --> LocalDB : 元数据/笔记/全文索引
+App --> LocalFiles : 原文/解析产物
+App --> CloudModel : 策略 + 证据白名单\n+ 本次用户确认后
+
+legend right
+  一个用户、一台个人电脑；浏览器、应用和数据同机
+  后台任务与应用同进程，不部署独立 worker/消息代理
+  SQLite/本地文件是课程设计数据基线，不代表生产容量或备份承诺
+  FTS5 是全文/BM25 候选；中文分词用固定样本验证
+  语义检索和外部模型可禁用；拒绝/离线时保留本地阅读与检索
+  只允许经策略、证据白名单和本次确认后的模型调用
+endlegend
+
+@enduml

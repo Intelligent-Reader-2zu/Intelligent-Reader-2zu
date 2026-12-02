@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>智能笔记助手 - 构件设计原型</title>
+<style>
+:root{--navy:#1f4e79;--teal:#168c86;--bg:#f5f7fa;--line:#dce3ea;--ink:#243447;--muted:#65758b;--warn:#b7791f}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 "Microsoft YaHei",sans-serif}
+header{background:var(--navy);color:#fff;padding:16px 22px;display:flex;justify-content:space-between;align-items:center}
+.app{display:grid;grid-template-columns:220px 1fr;min-height:calc(100vh - 58px)}
+nav{background:#fff;border-right:1px solid var(--line);padding:16px 10px}
+nav button{display:block;width:100%;text-align:left;border:0;background:transparent;padding:11px 12px;margin:3px 0;border-radius:8px;color:var(--ink);cursor:pointer}
+nav button.active,nav button:hover{background:#eaf2f8;color:var(--navy);font-weight:700}
+main{padding:24px;max-width:1500px;width:100%;margin:auto}
+.screen{display:none}.screen.active{display:block}.title{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+h1{font-size:23px;margin:0;color:var(--navy)}h2{font-size:17px;margin:0 0 12px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px}
+.muted{color:var(--muted)}.pill{display:inline-block;border-radius:20px;background:#e6f4f1;color:#126e68;padding:3px 9px;font-size:12px}
+.warning{background:#fff7e6;border:1px solid #f0d6a3;padding:12px;border-radius:9px;color:#805414}
+button.action{border:0;background:var(--navy);color:#fff;border-radius:8px;padding:9px 13px;cursor:pointer}
+button.secondary{border:1px solid var(--line);background:#fff;color:var(--navy);border-radius:8px;padding:8px 12px;cursor:pointer}
+input,select,textarea{border:1px solid var(--line);border-radius:7px;padding:9px;background:#fff;color:var(--ink);max-width:100%}
+.reader{display:grid;grid-template-columns:190px minmax(300px,1fr) 300px;gap:12px}
+.paper{background:#fff;border:1px solid var(--line);padding:26px;border-radius:10px;min-height:390px}
+.quote{border-left:4px solid var(--teal);padding:10px 12px;background:#f0f8f7;margin:12px 0}
+.row{display:flex;gap:9px;align-items:center;flex-wrap:wrap}.item{padding:10px 0;border-bottom:1px solid #edf0f3}
+@media(max-width:900px){.app{grid-template-columns:1fr}nav{display:flex;overflow:auto;border-right:0;border-bottom:1px solid var(--line)}nav button{white-space:nowrap;width:auto}.grid{grid-template-columns:1fr 1fr}.reader{grid-template-columns:1fr}.toc{display:none}main{padding:15px}}
+@media(max-width:560px){.grid{grid-template-columns:1fr}.title{align-items:flex-start;gap:10px;flex-direction:column}}
+</style></head>
+<body>
+<header><strong>智能笔记助手</strong><span>离线模式 <span class="pill">本机数据</span></span></header>
+<div class="app"><nav id="nav">
+<button class="active" data-screen="library">工作台 / 文档库</button>
+<button data-screen="import">导入与处理</button>
+<button data-screen="reader">双栏阅读</button>
+<button data-screen="search">搜索</button>
+<button data-screen="notes">摘要与笔记</button>
+<button data-screen="sharing">分享与导出</button>
+<button data-screen="admin">设置与管理</button>
+</nav><main>
+<section class="screen active" id="library"><div class="title"><h1>工作台</h1><button class="action" onclick="show('import')">导入文档</button></div>
+<div class="grid"><div class="card"><h2>最近阅读</h2><div class="item">离线检索设计笔记 <span class="pill">本机</span></div><div class="item">软件架构课程资料</div></div><div class="card"><h2>待处理任务</h2><div>索引更新 · 处理中 62%</div><small class="muted">退出后可恢复检查</small></div><div class="card"><h2>同步状态</h2><p>2 条笔记待同步</p><button class="secondary">查看队列</button></div></div></section>
+<section class="screen" id="import"><div class="title"><h1>导入与处理</h1></div><div class="card"><h2>从本机选择文档</h2><p class="muted">支持 PDF、DOCX、Markdown、TXT 和网页快照。文件、解析文本与索引保存在本机。</p><input type="file"><div class="row" style="margin-top:14px"><button class="action">开始本地解析</button><span class="pill">不上传原文</span></div></div><div class="card"><h2>任务状态</h2><div class="item">目录解析 <span class="pill">完成</span></div><div class="item">全文索引 <span class="warning">失败，可重试</span></div><button class="secondary">重试索引</button></div></section>
+<section class="screen" id="reader"><div class="title"><h1>双栏阅读</h1><span class="pill">离线可用</span></div><div class="reader"><div class="card toc"><h2>目录</h2><div class="item">1. 概述</div><div class="item">2. 数据边界</div><div class="item">3. 检索流程</div></div><article class="paper"><h2>2. 数据边界</h2><p>原文、解析全文与本地索引留在设备。跨端同步只传输获准的阅读进度、笔记和必要关联元数据。</p><p class="quote">选中文本后可发起解释、摘要或创建批注。定位信息将关联到当前文档版本。</p><button class="secondary">引用定位：第 12 页 · 第 2 节</button><div class="row" style="margin-top:18px"><button class="secondary">解释选中文本</button><button class="secondary">生成摘要</button><button class="secondary">添加批注</button></div></article><aside class="card"><h2>AI 助手</h2><div class="warning">联网模型调用前需确认将发送的证据范围。</div><textarea rows="3" style="width:100%;margin-top:10px" placeholder="基于当前授权文档提问"></textarea><button class="action" style="margin-top:8px">检查证据并确认</button><div class="quote">示例回答含来源卡片；未通过引用校验时显示“待复核”。</div></aside></div></section>
+<section class="screen" id="search"><div class="title"><h1>本地搜索</h1></div><div class="card"><div class="row"><input style="flex:1" placeholder="标题、关键词或全文"><select><option>所有本地文档</option><option>当前文档</option></select><button class="action">搜索</button></div><div class="item"><strong>数据边界与索引</strong><p class="muted">命中片段…… 第 12 页 · 章节 2 <button class="secondary">跳转原文</button></p></div><div class="item"><strong>检索降级策略</strong><p class="muted">命中片段…… 第 18 页 <button class="secondary">跳转原文</button></p></div></div></section>
+<section class="screen" id="notes"><div class="title"><h1>摘要与笔记</h1><button class="action">新建笔记</button></div><div class="grid"><div class="card"><h2>章节摘要</h2><p>基于当前授权内容生成。逐条显示来源引用，用户确认后保存。</p><span class="pill">待人工复核</span></div><div class="card"><h2>笔记卡片</h2><p>定位：第 12 页 · 当前版本</p><textarea rows="4" style="width:100%">同步前可离线编辑</textarea><button class="secondary">保存本地</button></div><div class="card"><h2>同步冲突</h2><div class="warning">检测到另一设备的更新。保留双方版本后再选择，不静默覆盖。</div></div></div></section>
+<section class="screen" id="sharing"><div class="title"><h1>分享与导出</h1></div><div class="card"><h2>逐条选择分享内容</h2><label><input type="checkbox"> 笔记：数据边界</label><br><label><input type="checkbox"> 笔记：检索策略</label><p class="warning">持有链接者可能再次转发；默认 30 天。创建需在线确认，离线撤销会显示待同步。</p><button class="action">在线确认并创建</button></div><div class="card"><h2>导出检查</h2><p>导出前核对选中笔记和引用；失效定位会逐项提示。</p><button class="secondary">预览导出</button></div></section>
+<section class="screen" id="admin"><div class="title"><h1>设置与管理</h1></div><div class="grid"><div class="card"><h2>隐私与模型</h2><label><input type="checkbox"> 允许账号被搜索（默认开）</label><p><label><input type="checkbox"> 允许外部模型调用</label></p><p class="muted">每次外发仍需策略和证据确认；关闭后不发送。</p></div><div class="card"><h2>共享工作区</h2><p>成员权限：只读 / 可写</p><p class="muted">管理员仅可调整普通成员，不可更改所有者或管理员角色。</p><button class="secondary">管理成员</button></div><div class="card"><h2>任务与审计</h2><div class="item">解析失败 · 可重试</div><div class="item">外发确认 · 已记录状态</div></div></div></section>
+</main></div>
+<script>
+function show(id){document.querySelectorAll('.screen').forEach(x=>x.classList.toggle('active',x.id===id));document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x.dataset.screen===id))}
+document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>show(b.dataset.screen)));
+</script></body></html>

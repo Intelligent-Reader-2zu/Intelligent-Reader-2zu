@@ -1,0 +1,223 @@
+Project SmartNoteAssistant {
+  database_type: 'SQLite + PostgreSQL'
+  Note: '课程级逻辑模型；local_* 表部署于各端 SQLite，cloud_* 表部署于云端 PostgreSQL。'
+}
+
+Table local_document {
+  document_id text [pk]
+  title text
+  format text
+  local_uri text [note: '本机文件路径，不同步']
+  source_sha256 text [note: '仅本机保存']
+  current_version_id text
+  state text
+}
+Table local_document_version {
+  version_id text [pk]
+  document_id text [ref: > local_document.document_id]
+  version_token text
+  parser_version text
+  state text
+  Indexes { (document_id, version_token) [unique] }
+}
+Table local_page {
+  page_id text [pk]
+  version_id text [ref: > local_document_version.version_id]
+  page_no int
+  text_content text [note: '仅本机解析文本']
+  Indexes { (version_id, page_no) [unique] }
+}
+Table local_content_block {
+  block_id text [pk]
+  page_id text [ref: > local_page.page_id]
+  block_no int
+  text_content text [note: '仅本机内容块']
+  heading_path text
+  locator_json text
+}
+Table local_toc_node {
+  node_id text [pk]
+  version_id text [ref: > local_document_version.version_id]
+  parent_id text
+  label text
+  level int
+  order_no int
+  page_no int
+}
+Table local_processing_task {
+  task_id text [pk]
+  version_id text [ref: > local_document_version.version_id]
+  task_type text
+  state text
+  attempt int
+  checkpoint_json text
+  idempotency_key text [unique]
+}
+Table local_index_chunk {
+  chunk_id text [pk]
+  version_id text [ref: > local_document_version.version_id]
+  block_id text [ref: > local_content_block.block_id]
+  chunk_no int
+  chunk_text text [note: '本地索引正文，不上传']
+  locator_json text
+  state text
+}
+Table local_qa_session {
+  session_id text [pk]
+  scope_document_id text [ref: > local_document.document_id]
+  created_at text
+}
+Table local_qa_message {
+  message_id text [pk]
+  session_id text [ref: > local_qa_session.session_id]
+  role text
+  body text [note: '本地问答记录']
+  state text
+}
+Table local_citation {
+  citation_id text [pk]
+  message_id text [ref: > local_qa_message.message_id]
+  version_id text [ref: > local_document_version.version_id]
+  block_id text [ref: > local_content_block.block_id]
+  locator_json text
+  verification_state text
+}
+Table local_annotation {
+  annotation_id text [pk]
+  version_id text [ref: > local_document_version.version_id]
+  block_id text [ref: > local_content_block.block_id]
+  selected_text text
+  body text
+  anchor_json text
+}
+Table local_note_card {
+  note_id text [pk]
+  document_id text [ref: > local_document.document_id]
+  version_id text [ref: > local_document_version.version_id]
+  title text
+  body text
+  anchor_json text
+  revision int
+  sync_state text
+}
+Table local_tag {
+  tag_id text [pk]
+  label text [unique]
+}
+Table local_note_tag {
+  note_id text [pk, ref: > local_note_card.note_id]
+  tag_id text [pk, ref: > local_tag.tag_id]
+}
+Table local_reading_progress {
+  account_id text [pk]
+  document_id text [pk, ref: > local_document.document_id]
+  version_id text [ref: > local_document_version.version_id]
+  location_json text
+  progress numeric
+  updated_at text
+}
+Table local_sync_outbox {
+  event_id text [pk]
+  entity_type text
+  entity_id text
+  operation text
+  payload_json text [note: '白名单实体载荷，不含文件/全文/索引']
+  idempotency_key text [unique]
+  state text
+}
+
+Table cloud_account {
+  account_id uuid [pk]
+  searchable boolean
+}
+Table cloud_device {
+  device_id uuid [pk]
+  account_id uuid [ref: > cloud_account.account_id]
+  platform text
+  last_seen_at timestamptz
+}
+Table cloud_document_identity {
+  account_id uuid [pk, ref: > cloud_account.account_id]
+  sync_document_id uuid [pk]
+  version_token text
+  Note: '不保存路径、原文、解析全文或索引。'
+}
+Table cloud_synced_progress {
+  account_id uuid [pk, ref: > cloud_account.account_id]
+  sync_document_id uuid [pk]
+  location_json jsonb
+  progress numeric
+  updated_at timestamptz
+}
+Table cloud_synced_note {
+  account_id uuid [pk, ref: > cloud_account.account_id]
+  note_id uuid [pk]
+  sync_document_id uuid
+  title text
+  body text [note: '用户笔记正文可同步；不包含源文档全文']
+  anchor_json jsonb
+  revision bigint
+  updated_at timestamptz
+  deleted_at timestamptz
+}
+Table cloud_deletion_marker {
+  marker_id uuid [pk]
+  account_id uuid [ref: > cloud_account.account_id]
+  entity_type text
+  entity_id uuid
+  deleted_at timestamptz
+}
+Table cloud_friend_request {
+  request_id uuid [pk]
+  requester_id uuid [ref: > cloud_account.account_id]
+  recipient_id uuid [ref: > cloud_account.account_id]
+  state text
+  created_at timestamptz
+}
+Table cloud_friendship {
+  account_low uuid [pk, ref: > cloud_account.account_id]
+  account_high uuid [pk, ref: > cloud_account.account_id]
+  created_at timestamptz
+}
+Table cloud_share_link {
+  share_id uuid [pk]
+  owner_account_id uuid [ref: > cloud_account.account_id]
+  token_hash text [unique]
+  expires_at timestamptz
+  revoked_at timestamptz
+}
+Table cloud_share_link_item {
+  share_id uuid [pk, ref: > cloud_share_link.share_id]
+  note_id uuid [pk]
+  owner_account_id uuid
+}
+Table cloud_workspace {
+  workspace_id uuid [pk]
+  owner_account_id uuid [ref: > cloud_account.account_id]
+  title text
+}
+Table cloud_workspace_member {
+  workspace_id uuid [pk, ref: > cloud_workspace.workspace_id]
+  account_id uuid [pk, ref: > cloud_account.account_id]
+  role text
+  access_level text
+}
+Table cloud_workspace_item {
+  item_id uuid [pk]
+  workspace_id uuid [ref: > cloud_workspace.workspace_id]
+  item_type text
+  resource_ref text
+  metadata jsonb [note: '仅工作区结构化元数据；内容模型待确认']
+}
+Table cloud_audit_event {
+  event_id uuid [pk]
+  actor_id uuid [ref: > cloud_account.account_id]
+  event_type text
+  resource_ref text
+  occurred_at timestamptz
+}
+
+Ref: local_document.current_version_id > local_document_version.version_id
+Ref: (cloud_synced_progress.account_id, cloud_synced_progress.sync_document_id) > (cloud_document_identity.account_id, cloud_document_identity.sync_document_id)
+Ref: (cloud_synced_note.account_id, cloud_synced_note.sync_document_id) > (cloud_document_identity.account_id, cloud_document_identity.sync_document_id)
+Ref: (cloud_share_link_item.owner_account_id, cloud_share_link_item.note_id) > (cloud_synced_note.account_id, cloud_synced_note.note_id)
