@@ -1,0 +1,16 @@
+server:
+  address: ${SERVER_ADDRESS:127.0.0.1}
+  port: ${PORT:8001}
+
+spring:
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://127.0.0.1:5433/smartnote}
+    username: ${SPRING_DATASOURCE_USERNAME:smartnote}
+    password: ${SPRING_DATASOURCE_PASSWORD:smartnote-dev-only}
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      connection-timeout: 3000
+      initialization-fail-timeout: -1
+smartnote:
+  auth:
+    jwt-secret: ${DJANGO_SECRET_KEY:development-only-key-do-not-use-outside-local-development}

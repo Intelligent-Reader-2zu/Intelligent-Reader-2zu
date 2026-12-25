@@ -1,0 +1,151 @@
+@startuml
+hide circle
+skinparam linetype ortho
+skinparam shadowing false
+skinparam class {
+  BackgroundColor #F8FAFC
+  BorderColor #315F82
+  ArrowColor #65758B
+}
+package "端侧 SQLite：原文、解析与索引仅本机" {
+  entity Document {
+    *document_id : TEXT <<PK>>
+    title : TEXT
+    local_uri : TEXT
+  }
+  entity DocumentVersion {
+    *version_id : TEXT <<PK>>
+    document_id : TEXT <<FK>>
+    version_token : TEXT
+  }
+  entity Page {
+    *page_id : TEXT <<PK>>
+    version_id : TEXT <<FK>>
+    page_no : INTEGER
+  }
+  entity ContentBlock {
+    *block_id : TEXT <<PK>>
+    page_id : TEXT <<FK>>
+    text_content : TEXT
+    locator_json : TEXT
+  }
+  entity ProcessingTask {
+    *task_id : TEXT <<PK>>
+    version_id : TEXT <<FK>>
+    state : TEXT
+    idempotency_key : TEXT
+  }
+  entity IndexChunk {
+    *chunk_id : TEXT <<PK>>
+    version_id : TEXT <<FK>>
+    block_id : TEXT <<FK>>
+    chunk_text : TEXT
+  }
+  entity QASession {
+    *session_id : TEXT <<PK>>
+  }
+  entity QAMessage {
+    *message_id : TEXT <<PK>>
+    session_id : TEXT <<FK>>
+    body : TEXT
+  }
+  entity Citation {
+    *citation_id : TEXT <<PK>>
+    message_id : TEXT <<FK>>
+    version_id : TEXT <<FK>>
+    block_id : TEXT <<FK>>
+  }
+  entity Annotation {
+    *annotation_id : TEXT <<PK>>
+    version_id : TEXT <<FK>>
+    anchor_json : TEXT
+  }
+  entity NoteCard {
+    *note_id : TEXT <<PK>>
+    document_id : TEXT <<FK>>
+    body : TEXT
+    revision : INTEGER
+  }
+  entity ReadingProgress {
+    *account_id : TEXT <<PK>>
+    *document_id : TEXT <<PK>>
+    location_json : TEXT
+  }
+  Document ||--o{ DocumentVersion
+  DocumentVersion ||--o{ Page
+  Page ||--o{ ContentBlock
+  DocumentVersion ||--o{ ProcessingTask
+  DocumentVersion ||--o{ IndexChunk
+  ContentBlock ||--o{ IndexChunk
+  QASession ||--o{ QAMessage
+  QAMessage ||--o{ Citation
+  ContentBlock ||--o{ Citation
+  DocumentVersion ||--o{ Annotation
+  Document ||--o{ NoteCard
+  Document ||--o{ ReadingProgress
+}
+package "云端 PostgreSQL：账号实体与独立协作状态" {
+  entity Account {
+    *account_id : UUID <<PK>>
+    searchable : BOOLEAN
+  }
+  entity DocumentIdentity {
+    *account_id : UUID <<PK,FK>>
+    *sync_document_id : UUID <<PK>>
+    version_token : TEXT
+  }
+  entity SyncedProgress {
+    *account_id : UUID <<PK,FK>>
+    *sync_document_id : UUID <<PK,FK>>
+    location_json : JSONB
+  }
+  entity SyncedNote {
+    *account_id : UUID <<PK,FK>>
+    *note_id : UUID <<PK>>
+    body : TEXT
+    anchor_json : JSONB
+  }
+  entity DeletionMarker {
+    *marker_id : UUID <<PK>>
+    entity_type : TEXT
+    entity_id : UUID
+  }
+  entity ShareLink {
+    *share_id : UUID <<PK>>
+    owner_account_id : UUID <<FK>>
+    token_hash : TEXT
+    expires_at : TIMESTAMPTZ
+  }
+  entity ShareLinkItem {
+    *share_id : UUID <<PK,FK>>
+    *note_id : UUID <<PK,FK>>
+  }
+  entity Workspace {
+    *workspace_id : UUID <<PK>>
+    owner_account_id : UUID <<FK>>
+  }
+  entity WorkspaceMember {
+    *workspace_id : UUID <<PK,FK>>
+    *account_id : UUID <<PK,FK>>
+    role : TEXT
+    access_level : TEXT
+  }
+  entity WorkspaceItem {
+    *item_id : UUID <<PK>>
+    workspace_id : UUID <<FK>>
+    metadata : JSONB
+  }
+  Account ||--o{ DocumentIdentity
+  DocumentIdentity ||--o{ SyncedProgress
+  Account ||--o{ SyncedNote
+  Account ||--o{ DeletionMarker
+  Account ||--o{ ShareLink
+  ShareLink ||--|{ ShareLinkItem
+  Account ||--o{ Workspace
+  Workspace ||--o{ WorkspaceMember
+  Workspace ||--o{ WorkspaceItem
+}
+note bottom
+不上传文件本体、路径、解析全文或本地索引；笔记正文是明确允许同步的用户实体。
+end note
+@enduml

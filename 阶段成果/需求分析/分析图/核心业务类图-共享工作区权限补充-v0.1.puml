@@ -1,0 +1,103 @@
+@startuml
+title 智能笔记助手需求变更补充｜共享工作区权限领域模型 v0.1
+hide methods
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam defaultFontName Microsoft YaHei
+skinparam linetype ortho
+
+class User {
+  user_id
+}
+
+class Workspace {
+  workspace_id
+  name
+  created_at
+}
+
+class WorkspaceMembership {
+  membership_id
+  role: OWNER / ADMIN / MEMBER
+  permission_level: READ_ONLY / WRITE
+  status
+  assigned_at
+}
+
+class WorkspaceResource {
+  resource_id
+  resource_type
+  title
+  parent_id
+  updated_at
+}
+
+class DocumentReference {
+  reference_id
+  source_metadata
+  local_source_status
+}
+
+class LocalSourceBinding {
+  binding_id
+  local_document_id
+  validation_status
+}
+
+class LocalDocument {
+  document_id
+  version_id
+  local_path
+}
+
+class PersonalNote {
+  note_id
+  body
+  anchor
+}
+
+class ShareLink {
+  share_id
+  scope
+  expires_at
+  status
+}
+
+class NoteShareTarget {
+  share_id
+  note_id
+}
+
+User "1" <-- "0..*" Workspace : owner
+Workspace "1" *-- "1..*" WorkspaceMembership
+User "1" -- "0..*" WorkspaceMembership : member
+Workspace "1" *-- "0..*" WorkspaceResource
+WorkspaceResource <|-- DocumentReference
+DocumentReference "1" -- "0..*" LocalSourceBinding
+User "1" -- "0..*" LocalSourceBinding : binds own local source
+LocalSourceBinding "0..*" --> "1" LocalDocument
+User "1" *-- "0..*" PersonalNote : private notes
+User "1" -- "0..*" ShareLink : owner
+ShareLink "1" *-- "1..*" NoteShareTarget
+NoteShareTarget "0..*" --> "1" PersonalNote
+
+note right of WorkspaceMembership
+  所有者由创建者担任，可指定管理员并调整成员权限。
+  管理员已确认可调整普通成员权限；不能任免管理员、
+  变更所有者或提升自身。管理员对共享资源的额外管理权
+  尚未确认。READ_ONLY / WRITE 限定在工作区资源，
+  具体操作矩阵待细化。
+end note
+
+note bottom of PersonalNote
+  工作区成员身份不建立到他人个人笔记的关系。
+  他人笔记仅经所有者创建的具体分享链接授权。
+end note
+
+note bottom of DocumentReference
+  工作区共享结构化条目/来源引用，不包含导入原文、
+  解析全文或检索索引。成员须在本机导入来源并
+  显式确认绑定后，才能打开本地原文及校验定位。
+end note
+
+@enduml

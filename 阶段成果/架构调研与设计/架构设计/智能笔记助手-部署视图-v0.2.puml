@@ -1,0 +1,81 @@
+@startuml
+title 智能笔记助手 · 部署视图 v0.2（双端本地优先）
+
+left to right direction
+skinparam shadowing false
+skinparam defaultFontName Microsoft YaHei
+skinparam componentStyle rectangle
+skinparam linetype ortho
+skinparam ArrowColor #1F4E78
+skinparam NodeBorderColor #1F4E78
+skinparam NodeBackgroundColor #F7FAFC
+skinparam ComponentBorderColor #1F4E78
+skinparam ComponentBackgroundColor #EAF3F8
+
+actor "用户" as User
+
+node "PC 设备\nWindows/macOS（优先 Windows）" as PC {
+  artifact "PC App\n独立客户端" as PCApp
+  database "PC 本地数据\n结构化实体/任务状态" as PCDB
+  folder "PC 本地文件与索引\n原文/解析产物/检索索引" as PCFiles
+  PCApp <--> PCDB
+  PCApp <--> PCFiles
+}
+
+node "手机设备\nAndroid/iOS（优先 Android）" as Phone {
+  artifact "手机 App\n独立客户端" as PhoneApp
+  database "手机本地数据\n结构化实体/任务状态" as PhoneDB
+  folder "手机本地文件与索引\n原文/解析产物/检索索引" as PhoneFiles
+  PhoneApp <--> PhoneDB
+  PhoneApp <--> PhoneFiles
+}
+
+node "云端账号同步边界\n模块化单体逻辑单元；云供应商未选" as CloudSync {
+  component "账号身份与同步 API" as SyncAPI
+  database "个人账号实体存储\n进度/笔记/删除标记/最少关联元数据" as EntityDB
+  component "好友发现与分享授权 API\n申请/确认/创建/撤销/链接访问" as SocialAPI
+  database "账号关系与分享授权状态\n可发现设置/好友关系/最少授权记录" as AccessDB
+  component "共享工作区权限 API\n成员/角色校验与权限调整" as WorkspaceAPI
+  database "共享工作区协作状态\n成员/角色/权限/目录/结构化条目" as WorkspaceDB
+  SyncAPI <--> EntityDB
+  SocialAPI <--> AccessDB
+  SocialAPI --> EntityDB
+  WorkspaceAPI <--> WorkspaceDB
+}
+
+cloud "外部 AI 服务\n独立可选依赖" as AIService
+
+User --> PCApp
+User --> PhoneApp
+PCApp <--> SyncAPI
+PhoneApp <--> SyncAPI
+PCApp <--> SocialAPI
+PhoneApp <--> SocialAPI
+PCApp <--> WorkspaceAPI
+PhoneApp <--> WorkspaceAPI
+PCApp --> AIService
+PhoneApp --> AIService
+
+note bottom of Phone
+PC 与手机是独立设备和独立 App；
+约定功能范围一致，UI 可因设备形态不同。
+删除标记使各端隐藏实体；
+本机原文文件不自动物理删除。
+end note
+
+legend right
+  离线时，阅读/导入/检索/笔记在各自设备本地运行
+  互联网恢复后同步进度、笔记、删除标记及必要关联元数据
+  好友/分享授权服务与用户实体同步 API 分离；模板和分享链接不单独跨端同步
+  工作区成员/角色/权限/结构化条目是独立云端协作状态，不等同个人笔记实体同步
+  所有者可设置管理员并调整普通成员权限；管理员可调整普通成员权限，不得任免管理员、变更所有者或提升自身
+  只读/可写作用于工作区资源，不开放成员个人笔记；工作区状态不含原文、解析全文或索引
+  管理员资源管理权、WRITE 操作集及离线权限缓存/撤权语义仍待细化
+  好友关系不授权浏览笔记；免登录链接仅开放所有者明确转发的笔记范围
+  分享链接按持有即授权，链接可能被再次转发；撤销仅阻止之后的在线读取
+  文件路径、文档本体、解析全文和索引不进入云端
+  云端同步与 AI 调用相互独立；AI 需本次授权门控
+  PostgreSQL 为课程级云端结构化存储选择；云厂商、部署区域和生产 SLA 未选
+endlegend
+
+@enduml
