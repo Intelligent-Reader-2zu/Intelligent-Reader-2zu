@@ -1,0 +1,52 @@
+name: smartnote-preview
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: smartnote
+      POSTGRES_USER: smartnote
+      POSTGRES_PASSWORD: ${SMARTNOTE_PREVIEW_DB_PASSWORD:?Set a random hex password}
+    volumes:
+      - preview-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "smartnote", "-d", "smartnote"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+
+  django:
+    build: .
+    command: ["sh", "-c", "python manage.py migrate --noinput && exec gunicorn --bind 0.0.0.0:8000 config.wsgi:application"]
+    environment:
+      DJANGO_DEBUG: "0"
+      DJANGO_SECRET_KEY: ${SMARTNOTE_PREVIEW_JWT_SECRET:?Set a random shared JWT secret}
+      DJANGO_ALLOWED_HOSTS: localhost,127.0.0.1
+      DATABASE_URL: postgresql://smartnote:${SMARTNOTE_PREVIEW_DB_PASSWORD:?Set a random hex password}@db:5432/smartnote
+    ports:
+      - "127.0.0.1:18000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health/', timeout=2).close()"]
+      interval: 3s
+      timeout: 4s
+      retries: 20
+
+  spring:
+    build: ./springboot-server
+    environment:
+      SERVER_ADDRESS: 0.0.0.0
+      DJANGO_SECRET_KEY: ${SMARTNOTE_PREVIEW_JWT_SECRET:?Set a random shared JWT secret}
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/smartnote
+      SPRING_DATASOURCE_USERNAME: smartnote
+      SPRING_DATASOURCE_PASSWORD: ${SMARTNOTE_PREVIEW_DB_PASSWORD:?Set a random hex password}
+    ports:
+      - "127.0.0.1:18001:8001"
+    depends_on:
+      django:
+        condition: service_healthy
+
+volumes:
+  preview-db:

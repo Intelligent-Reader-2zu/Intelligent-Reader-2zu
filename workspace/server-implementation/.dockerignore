@@ -1,0 +1,9 @@
+**
+!requirements.txt
+!manage.py
+!accounts/
+!accounts/**/*.py
+!config/
+!config/**/*.py
+!syncing/
+!syncing/**/*.py
